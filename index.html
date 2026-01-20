@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <link href="https://cdn.jsdelivr.net/npm/@mdi/font@7.x/css/materialdesignicons.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/vuetify@3.x/dist/vuetify.min.css" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, minimal-ui">
+    <title>Генератор паролей</title>
+</head>
+
+<body>
+    <div id="app">
+        <v-app>
+            <v-main class="bg-grey-lighten-3 d-flex align-center">
+                <v-container>
+                    <v-row justify="center">
+                        <v-col cols="12" sm="8" md="6">
+                            <v-card class="pa-4 shadow-lg" elevation="10">
+                                <v-card-title class="text-h5 text-center mb-4">
+                                    Генератор паролей
+                                </v-card-title>
+
+                                <v-card-text>
+                                    <v-text-field v-model="password" label="Ваш пароль" variant="outlined" readonly
+                                        class="mb-4">
+                                        <template v-slot:append-inner v-if="copyVisible">
+                                            <v-btn icon="mdi-content-copy" variant="text"
+                                                @click="copyToClipboard"></v-btn>
+                                        </template>
+                                    </v-text-field>
+
+                                    <p>{{ strengthText }}</p>
+                                    <v-progress-linear :model-value="strength" :color="strengthColor" height="7" rounded
+                                        class="mb-6"></v-progress-linear>
+
+                                    <div class="text-subtitle-1 mb-2">Длина: {{ length }}</div>
+                                    <v-slider v-model="length" min="6" max="32" step="1" color="primary"
+                                        thumb-label></v-slider>
+
+                                    <v-row>
+                                        <v-col cols="6">
+                                            <v-checkbox v-model="useNumbers" label="Цифры (0-9)"
+                                                density="compact"></v-checkbox>
+                                            <v-checkbox v-model="useSymbols" label="Символы (!@#)"
+                                                density="compact"></v-checkbox>
+                                        </v-col>
+                                        <v-col cols="6">
+                                            <v-checkbox v-model="useUpper" label="Заглавные (A-Z)"
+                                                density="compact"></v-checkbox>
+                                            <v-checkbox v-model="useLower" label="Строчные (a-z)"
+                                                density="compact"></v-checkbox>
+                                        </v-col>
+                                    </v-row>
+                                </v-card-text>
+
+                                <v-card-actions>
+                                    <v-btn block color="primary" size="large" variant="elevated" @click="generate">
+                                        Сгенерировать
+                                    </v-btn>
+                                </v-card-actions>
+                            </v-card>
+                        </v-col>
+                    </v-row>
+                </v-container>
+            </v-main>
+        </v-app>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.x/dist/vue.global.prod.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vuetify@3.x/dist/vuetify.min.js"></script>
+
+    <script>
+        const { createApp, ref, computed } = Vue
+        const { createVuetify } = Vuetify
+
+        const app = createApp({
+            setup() {
+                const password = ref('')
+                const length = ref(12)
+                const useNumbers = ref(true)
+                const useSymbols = ref(true)
+                const useUpper = ref(true)
+                const useLower = ref(true)
+                const copyVisible = ref(true)
+                const strengthText = ref('')
+
+                const generate = () => {
+                    const charSets = {
+                        numbers: '0123456789',
+                        symbols: '!@#$%^&*()_+~`|}{[]:;?><,./-=',
+                        upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+                        lower: 'abcdefghijklmnopqrstuvwxyz'
+                    }
+
+                    let charset = ''
+                    if (useNumbers.value) {
+                        charset += charSets.numbers
+                    }
+                    if (useSymbols.value) {
+                        charset += charSets.symbols
+                    }
+                    if (useUpper.value) {
+                        charset += charSets.upper
+                    }
+
+                    if (useLower.value) {
+                        charset += charSets.lower
+                    }
+
+                    if (!charset) {
+                        password.value = 'Выберите настройки'
+                        copyVisible.value = false
+                        return
+                    }
+
+                    let result = ''
+                    for (let i = 0; i < length.value; i++) {
+                        result += charset.charAt(Math.floor(Math.random() * charset.length))
+                    }
+                    copyVisible.value = true
+                    password.value = result
+                }
+
+                const strength = computed(() => {
+                    const options = [
+                        useNumbers.value,
+                        useSymbols.value,
+                        useLower.value,
+                        useUpper.value,
+                    ]
+                    const activeCount = options.filter(Boolean).length;
+                    let score = 10
+                    if (length.value > 7 && length.value <= 8) {
+                        score += 10
+                        if (activeCount) {
+                            score += activeCount * 5
+                        }
+
+                        // if (useNumbers.value) score += 15
+                        // if (useSymbols.value) score += 15
+                        // if (useLower.value) score += 15
+                        // if (useUpper.value) score += 15
+                    }
+                    if (length.value > 8 && length.value <= 9) {
+                        score += 20
+                        if (activeCount) {
+                            score += activeCount * 10
+                        }
+
+                    }
+                    if (length.value > 9) {
+                        score += 30
+                        if (activeCount) {
+                            score += activeCount * 15
+                        }
+                    }
+
+                    return score
+                })
+
+                const strengthColor = computed(() => {
+                    if (strength.value < 11 && length.value <= 7) {
+                        strengthText.value = 'Слишком слабый'
+                        return 'error'
+                    }
+
+                    if (strength.value <= 50 && length.value <= 8) {
+                        strengthText.value = 'Слабый'
+                        return 'error'
+                    }
+                    if (strength.value <= 70 && length.value <= 9) {
+                        strengthText.value = 'Средний'
+                        return 'warning'
+                    }
+                    if (strength.value <= 80 && length.value <= 10) {
+                        strengthText.value = 'Надежный'
+                        return 'success'
+                    }
+                    strengthText.value = 'Очень надежный'
+                    return 'success'
+                })
+
+                const copyToClipboard = () => {
+                    navigator.clipboard.writeText(password.value)
+                    alert('Скопировано!')
+                }
+
+                generate()
+
+                return {
+                    password, length, useNumbers, useSymbols, useUpper, useLower,
+                    generate, strength, strengthColor, copyToClipboard, copyVisible, strengthText
+                }
+            }
+        })
+
+        app.use(createVuetify()).mount('#app')
+    </script>
+</body>
+
+</html>
